@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Check, PlayCircle, FileText, Compass } from "lucide-react";
 import { PageShell, StatusTag } from "@/components/portal/Shell";
 import { SaveActions } from "@/components/portal/SaveActions";
-import { recoveryRooms } from "@/data/portal";
+import { recoveryRooms } from "@/content/recovery-rooms";
 import { track } from "@/lib/analytics";
 
 export const Route = createFileRoute("/recovery-rooms/$slug")({

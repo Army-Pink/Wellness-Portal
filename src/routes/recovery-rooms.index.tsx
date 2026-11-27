@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageShell, StatusTag } from "@/components/portal/Shell";
-import { recoveryRooms } from "@/data/portal";
+import { recoveryRooms } from "@/content/recovery-rooms";
 import { useTx } from "@/lib/prefs";
 
 export const Route = createFileRoute("/recovery-rooms/")({
