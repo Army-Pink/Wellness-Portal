@@ -174,17 +174,14 @@ describe("translate", () => {
   });
 
   it("falls back when an entire Spanish sub-object is missing", () => {
-    // Remove a whole branch (e.g. `notice`) to prove deep fallback works,
-    // not just leaf-level fallback.
     const branch = leafPaths(en)
-      .map((p) => p.split(".")[0])
+      .map((p) => p.split(".")[0] ?? "")
       .find((top) => {
-        if (top !== undefined) {
-          const subtree = (es as Record<string, unknown>)[top];
-          return subtree == null || typeof subtree !== "object";
-        }
+        if (top === "") return false;
+        const subtree = (es as Record<string, unknown>)[top];
+        return subtree == null || typeof subtree !== "object";
       });
-    // If es mirrors en completely, skip — nothing to remove.
+
     if (!branch) return;
 
     const esObj = es as Record<string, unknown>;
