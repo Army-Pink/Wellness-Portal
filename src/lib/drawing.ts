@@ -127,6 +127,11 @@ export class Drawing {
     if (this.strokes.pop()) this.redraw();
   }
 
+  /** Paint this drawing onto the canvas again, e.g. after another stage was shown. */
+  show() {
+    this.redraw();
+  }
+
   clear() {
     this.current = null;
     this.strokes = [];

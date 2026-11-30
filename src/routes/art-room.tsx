@@ -45,6 +45,7 @@ const colors = ["--primary", "--coral", "--sun", "--teal", "--lavender", "--plum
 const sizes = [4, 10, 22];
 
 function Canvas({
+  stage,
   color,
   size,
   eraser,
@@ -52,6 +53,7 @@ function Canvas({
   undoKey,
   canvasRef,
 }: {
+  stage: number;
   color: string;
   size: number;
   eraser: boolean;
@@ -60,24 +62,31 @@ function Canvas({
   canvasRef: RefObject<HTMLCanvasElement | null>;
 }) {
   const ref = canvasRef;
+  // One drawing per stage, kept in memory only; leaving the page discards them.
+  const drawings = useRef(new Map<number, Drawing>());
   const model = useRef<Drawing | null>(null);
   const activePointer = useRef<number | null>(null);
 
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
-    model.current = new Drawing(c);
+    // Close any stroke on the stage being left, then paint the stage being shown.
+    activePointer.current = null;
+    model.current?.end();
+    const next = drawings.current.get(stage) ?? new Drawing(c);
+    drawings.current.set(stage, next);
+    model.current = next;
+    next.show();
+  }, [ref, stage]);
+  useEffect(() => {
     // Finish a stroke if the window loses focus mid-stroke, so it is never left half-open.
     const stop = () => {
       activePointer.current = null;
       model.current?.end();
     };
     window.addEventListener("blur", stop);
-    return () => {
-      window.removeEventListener("blur", stop);
-      model.current = null;
-    };
-  }, [ref]);
+    return () => window.removeEventListener("blur", stop);
+  }, []);
   useEffect(() => {
     if (clearKey) model.current?.clear();
   }, [clearKey]);
@@ -171,6 +180,7 @@ function ArtRoom() {
             {stages[stage]?.prompt} Try drawing below.
           </p>
           <Canvas
+            stage={stage}
             canvasRef={canvasRef}
             color={colors[color] ?? "--primary"}
             size={sizes[size] ?? 10}

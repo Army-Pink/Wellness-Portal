@@ -84,6 +84,20 @@ describe("Drawing", () => {
     expect(calls).not.toContain("clear");
   });
 
+  it("repaints only its own strokes when shown again after another drawing", () => {
+    const { canvas, calls } = fakeCanvas();
+    const first = new Drawing(canvas);
+    const second = new Drawing(canvas);
+    stroke(first, 10);
+    second.show();
+    stroke(second, 100);
+    calls.length = 0;
+    first.show();
+    expect(calls).toContain("clear");
+    expect(calls).toContain("move:10,1");
+    expect(calls).not.toContain("move:100,1");
+  });
+
   it("clear empties the picture and the undo list", () => {
     const { canvas, calls } = fakeCanvas();
     const d = new Drawing(canvas);
