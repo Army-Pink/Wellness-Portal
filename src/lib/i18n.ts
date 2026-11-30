@@ -84,10 +84,7 @@ export function messageMeta(key: MessageKey): MessageMeta {
  * - sensitive strings: approved Spanish only
  * Everything else falls back to English (TR-03).
  */
-// TODO: make compliant with new nested
 export function isTextApproved(key: MessageKey): boolean {
-  // const own = get(es, key);
-  // if (own === undefined || own === "") return false;
   const { status, sensitivity } = meta[key];
   if (sensitivity === "sensitive") return status === "approved";
   return true;
@@ -100,7 +97,7 @@ export function isTextApproved(key: MessageKey): boolean {
 function get(catalogObj: unknown, path: string): unknown {
   let cur: unknown = catalogObj;
   for (const part of path.split(".")) {
-    if (cur == null || typeof cur !== "object") return undefined; // TODO: return null when key not leaf path
+    if (cur == null || typeof cur !== "object") return undefined;
     cur = (cur as Record<string, unknown>)[part];
   }
   return cur;

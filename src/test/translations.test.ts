@@ -50,9 +50,9 @@ describe("typed-key Spanish coverage", () => {
     ["Shell", readFileSync("src/components/portal/Shell.tsx", "utf8")],
     ["saved-items", readFileSync("src/routes/saved-items.tsx", "utf8")],
   ])("every %s key has a Spanish entry", (_name, src) => {
-    const catalog = esCatalog as Record<string, unknown>; // TODO: fix catalog type
+    const catalog = esCatalog as Record<string, unknown>;
     const missing = keysIn(src).filter((k) => !NO_APPROVED_SPANISH.has(k) && !getAt(esCatalog, k));
-    expect(missing).toEqual([]); // TODO: expects empty, what is going on
+    expect(missing).toEqual([]);
     expect(keysIn(src).length).toBeGreaterThan(0);
   });
 });
