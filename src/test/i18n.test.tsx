@@ -116,7 +116,7 @@ describe("typed catalogs", () => {
     expect(translate("en", "nav.doesNotExist")).toBe("nav.doesNotExist");
   });
   it("rejects an intermediate-object path (non-leaf path) at compile time", () => {
-    // "nav" is a container, not a string leaf — must not be a valid MessageKey.
+    // @ts-expect-error "nav" is a container, not a string leaf — must not be a valid MessageKey.
     expect(translate("en", "nav")).toBe("nav");
   });
   it("es.meta.json covers every English key with a valid status and sensitivity", () => {
