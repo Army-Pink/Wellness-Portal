@@ -98,6 +98,33 @@ describe("Drawing", () => {
     expect(calls).not.toContain("move:100,1");
   });
 
+  it("adds a stamped shape as one undoable stroke", () => {
+    const { canvas, calls } = fakeCanvas();
+    const d = new Drawing(canvas);
+    d.addStroke(
+      [
+        { x: 1, y: 1 },
+        { x: 9, y: 1 },
+      ],
+      pen,
+    );
+    expect(calls).toContain("line:9,1");
+    expect(d.undoable).toBe(1);
+    d.undo();
+    expect(d.empty).toBe(true);
+  });
+
+  it("gives no snapshot when nothing is drawn, and a PNG copy otherwise", () => {
+    const { canvas } = fakeCanvas();
+    const copy = fakeCanvas();
+    Object.assign(copy.canvas, { toDataURL: () => "data:image/png;base64,AAAA" });
+    const d = new Drawing(canvas, () => copy.canvas);
+    expect(d.snapshot()).toBeNull();
+    stroke(d, 10);
+    expect(d.snapshot()).toBe("data:image/png;base64,AAAA");
+    expect(copy.calls).toContain("move:10,1");
+  });
+
   it("clear empties the picture and the undo list", () => {
     const { canvas, calls } = fakeCanvas();
     const d = new Drawing(canvas);

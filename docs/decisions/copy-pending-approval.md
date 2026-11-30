@@ -32,6 +32,19 @@ Source: `src/components/portal/Shell.tsx`. The link is already on the page. Thes
 | [ ] | Footer (`Shell.tsx`) | About Army Pink                         | _(no approved translation; English is shown)_ |
 | [ ] | Footer (`Shell.tsx`) | Part of Army Pink's Pathway to Freedom. | _(no approved translation; English is shown)_ |
 
+## Art Room features (AR-3 to AR-7)
+
+Sources: `src/components/art/`, `src/routes/art-room.tsx`. English only; there is no approved Spanish.
+
+|     | Where                  | English (draft)                                                                                                                                                                                      |
+| --- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ ] | Under the canvas       | Keyboard: select the drawing area, move with the arrow keys (hold Shift to move faster), and press Space or Enter to start or stop drawing, or to place a shape.                                     |
+| [ ] | Screen reader messages | Pen down. Move with the arrow keys to draw. / Pen up. / Across 52%, down 40%. / Circle placed.                                                                                                       |
+| [ ] | Tool panel             | Shapes: Circle, Square, Line, Wave                                                                                                                                                                   |
+| [ ] | Last stage button      | Review my drawings (replaces "Finish & see the gallery")                                                                                                                                             |
+| [ ] | Review screen          | Your drawings. Your drawings are not saved automatically. Leaving the Art Room discards drawings you have not saved. Saving keeps a copy in this browser only; artwork is never sent to the gallery. |
+| [ ] | Review screen          | Nothing drawn for this stage. / Back to drawing / See the gallery                                                                                                                                    |
+
 ## Also pending
 
 - [ ] Quick Exit destination: currently `https://www.weather.com` (`QUICK_EXIT_URL` in `Shell.tsx`)
