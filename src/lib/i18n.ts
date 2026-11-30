@@ -1,39 +1,22 @@
-// import en from "@/content/i18n/en.json";
-// import es from "@/content/i18n/es.json";
-
-// export type Lang = "en" | "es";
-
-// /** Every key in en.json. A key that is not in en.json fails the typecheck. */
-// export type MessageKey = keyof typeof en;
-
-// type Catalog = Partial<Record<MessageKey, string>>;
-
-// // es.json may omit keys (not yet translated); it may not contain keys that en.json lacks.
-// const catalogs: Record<Lang, Catalog> = { en, es: es satisfies Catalog };
-
-// export const LANGS: readonly Lang[] = ["en", "es"];
-
-// export function isLang(v: unknown): v is Lang {
-//   return v === "en" || v === "es";
-// }
-
-// /**
-//  * Look up a message. Spanish falls back to English when the key has no Spanish entry
-//  * (or an empty one), so a missing translation never shows a blank or a raw key.
-//  */
-// export function translate(lang: Lang, key: MessageKey): string {
-//   const own = catalogs[lang][key];
-//   return own !== undefined && own !== "" ? own : en[key];
-// }
-
-// export type TFunction = (key: MessageKey) => string;
-
 import en from "@/content/i18n/en.json";
 import es from "@/content/i18n/es.json";
+import esMeta from "@/content/i18n/es.meta.json";
 
 export type Lang = "en" | "es";
 
-// --- Type helpers -----------------------------------------------------------
+export const reviewStatuses = ["draft", "reviewed", "approved"] as const;
+export type ReviewStatus = (typeof reviewStatuses)[number];
+
+export const sensitivities = ["general", "sensitive"] as const;
+export type Sensitivity = (typeof sensitivities)[number];
+
+export type MessageMeta = {
+  status: ReviewStatus;
+  sensitivity: Sensitivity;
+};
+const meta = esMeta as Record<MessageKey, MessageMeta>;
+
+// --- Nested json type helpers -----------------------------------------------------------
 
 type Primitive = string | number | boolean | null | undefined;
 
@@ -83,20 +66,41 @@ export type MessageKey = StringPaths<typeof en>;
 // and leaf types must match.
 const catalogs = { en, es: es satisfies DeepPartial<typeof en> as typeof en };
 
+// Review status for every English key. Missing keys fail the unit tests.
+
 export const LANGS: readonly Lang[] = ["en", "es"];
 
 export function isLang(v: unknown): v is Lang {
   return v === "en" || v === "es";
 }
 
+export function messageMeta(key: MessageKey): MessageMeta {
+  return meta[key];
+}
+
 /**
- * Look up a message. Spanish falls back to English when the path has no Spanish
- * entry (or an empty one), so a missing translation never shows a blank or a raw key.
+ * Spanish is shown only when the entry is allowed for visitors:
+ * - general strings: any draft/reviewed/approved Spanish
+ * - sensitive strings: approved Spanish only
+ * Everything else falls back to English (TR-03).
  */
-function get(obj: unknown, path: string): unknown {
-  let cur: unknown = obj;
+// TODO: make compliant with new nested
+export function isTextApproved(key: MessageKey): boolean {
+  // const own = get(es, key);
+  // if (own === undefined || own === "") return false;
+  const { status, sensitivity } = meta[key];
+  if (sensitivity === "sensitive") return status === "approved";
+  return true;
+}
+
+/**
+ * Look up a message. Spanish falls back to English when the key has no Spanish
+ * entry, or when a sensitive string is not yet approved (TR-03).
+ */
+function get(catalogObj: unknown, path: string): unknown {
+  let cur: unknown = catalogObj;
   for (const part of path.split(".")) {
-    if (cur == null || typeof cur !== "object") return undefined;
+    if (cur == null || typeof cur !== "object") return undefined; // TODO: return null when key not leaf path
     cur = (cur as Record<string, unknown>)[part];
   }
   return cur;
@@ -104,7 +108,7 @@ function get(obj: unknown, path: string): unknown {
 
 export function translate(lang: Lang, key: MessageKey): string {
   const own = get(catalogs[lang], key);
-  if (typeof own === "string" && own !== "") return own;
+  if (lang === "es" && isTextApproved(key) && typeof own === "string" && own !== "") return own;
 
   const fallback = get(en, key);
   // `MessageKey` guarantees this is a string at the type level; the guard keeps
