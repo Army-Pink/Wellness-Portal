@@ -82,32 +82,5 @@
   },
   "notice": {
     "translationPending": ""
-  },
-  "art": {
-    "meta": {
-      "title": "The Art Room — Wellness Portal",
-      "description": "An interactive creative journey: Why I Left → Where I'm Going."
-    },
-    "title": "The Art Room",
-    "intro": "Why I Left → Where I'm Going. An interactive creative journey to reflect, express yourself, and imagine what comes next.",
-    "stages": [
-      {
-        "title": "Why I Left",
-        "prompt": "Placeholder prompt — creative prompts to be written and approved."
-      },
-      {
-        "title": "Where I Am",
-        "prompt": "Placeholder prompt — creative prompts to be written and approved."
-      },
-      {
-        "title": "Where I'm Going",
-        "prompt": "Placeholder prompt — creative prompts to be written and approved."
-      }
-    ],
-    "canvas": {
-      "colors": "Colors",
-      "brushSize": "Brush size"
-    },
-    "saveDisclaimer": "Your drawing is not saved automatically. Saving keeps a copy in this browser only; artwork is never sent to the gallery."
   }
 }
