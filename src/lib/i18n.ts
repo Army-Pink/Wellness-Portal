@@ -10,12 +10,6 @@ export type ReviewStatus = (typeof reviewStatuses)[number];
 export const sensitivities = ["general", "sensitive"] as const;
 export type Sensitivity = (typeof sensitivities)[number];
 
-export type MessageMeta = {
-  status: ReviewStatus;
-  sensitivity: Sensitivity;
-};
-const meta = esMeta as Record<MessageKey, MessageMeta>;
-
 // --- Nested json type helpers -----------------------------------------------------------
 
 type Primitive = string | number | boolean | null | undefined;
@@ -59,14 +53,22 @@ type DeepPartial<T> = T extends string
 
 type Catalog = DeepPartial<typeof en>;
 
+// es.json may omit keys (not yet translated); it may not contain keys en.json lacks,
+// and leaf types must match.
+const catalogs: Record<Lang, Catalog> = {
+  en,
+  es: es satisfies Catalog as typeof en,
+};
+
 // Every string-leaf path in en.json. Anything not in en.json fails the typecheck.
 export type MessageKey = StringPaths<typeof en>;
 
-// es.json may omit keys (not yet translated); it may not contain keys en.json lacks,
-// and leaf types must match.
-const catalogs = { en, es: es satisfies DeepPartial<typeof en> as typeof en };
-
 // Review status for every English key. Missing keys fail the unit tests.
+export type MessageMeta = {
+  status: ReviewStatus;
+  sensitivity: Sensitivity;
+};
+const meta = esMeta as Record<MessageKey, MessageMeta>;
 
 export const LANGS: readonly Lang[] = ["en", "es"];
 
@@ -84,7 +86,7 @@ export function messageMeta(key: MessageKey): MessageMeta {
  * - sensitive strings: approved Spanish only
  * Everything else falls back to English (TR-03).
  */
-export function isTextApproved(key: MessageKey): boolean {
+export function isEsTextApproved(key: MessageKey): boolean {
   const { status, sensitivity } = meta[key];
   if (sensitivity === "sensitive") return status === "approved";
   return true;
@@ -97,7 +99,7 @@ export function isTextApproved(key: MessageKey): boolean {
 function get(catalogObj: unknown, path: string): unknown {
   let cur: unknown = catalogObj;
   for (const part of path.split(".")) {
-    if (cur == null || typeof cur !== "object") return undefined;
+    if (cur == null || typeof cur !== "object" || Array.isArray(cur)) return undefined;
     cur = (cur as Record<string, unknown>)[part];
   }
   return cur;
@@ -105,12 +107,12 @@ function get(catalogObj: unknown, path: string): unknown {
 
 export function translate(lang: Lang, key: MessageKey): string {
   const own = get(catalogs[lang], key);
-  if (lang === "es" && isTextApproved(key) && typeof own === "string" && own !== "") return own;
+  if (typeof own === "string" && own !== "" && (lang !== "es" || isEsTextApproved(key))) {
+    return own;
+  }
 
   const fallback = get(en, key);
-  // `MessageKey` guarantees this is a string at the type level; the guard keeps
-  // runtime honest if JSON was hand-edited and something slipped through.
-  return typeof fallback === "string" ? fallback : key;
+  return typeof fallback === "string" && fallback !== "" ? fallback : key;
 }
 
 export type TFunction = (key: MessageKey) => string;

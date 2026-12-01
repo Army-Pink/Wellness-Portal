@@ -4,7 +4,7 @@ import en from "@/content/i18n/en.json";
 import es from "@/content/i18n/es.json";
 import esMeta from "@/content/i18n/es.meta.json";
 import {
-  isTextApproved,
+  isEsTextApproved,
   isLang,
   messageMeta,
   reviewStatuses,
@@ -133,6 +133,8 @@ describe("typed catalogs", () => {
 // ---------------------------------------------------------------------------
 
 describe("translate", () => {
+  const enObj = en as Record<string, unknown>;
+  const esObj = es as Record<string, unknown>;
   it("returns English for en and Spanish for es", () => {
     expect(translate("en", "nav.quickExit")).toBe("Quick Exit");
     expect(translate("es", "nav.quickExit")).toBe("Salida rápida");
@@ -151,7 +153,6 @@ describe("translate", () => {
 
   it("falls back to English when Spanish has no entry at that path", () => {
     const path = "nav.home";
-    const esObj = es as Record<string, unknown>;
     const saved = getAt(esObj, path);
     delAt(esObj, path);
     try {
@@ -163,7 +164,6 @@ describe("translate", () => {
 
   it("falls back to English when the Spanish entry is empty", () => {
     const path = "nav.home";
-    const esObj = es as Record<string, unknown>;
     const saved = getAt(esObj, path);
     setAt(esObj, path, "");
     try {
@@ -173,7 +173,7 @@ describe("translate", () => {
     }
   });
 
-  it("falls back when an entire Spanish sub-object is missing", () => {
+  it("falls back to English when an entire Spanish sub-object is missing", () => {
     const branch = leafPaths(en)
       .map((p) => p.split(".")[0] ?? "")
       .find((top) => {
@@ -183,8 +183,6 @@ describe("translate", () => {
       });
 
     if (!branch) return;
-
-    const esObj = es as Record<string, unknown>;
     const saved = esObj[branch];
     delete esObj[branch];
     try {
@@ -196,20 +194,21 @@ describe("translate", () => {
     }
   });
 
-  it("returns the fallback English text, never a raw dotted key", () => {
+  it("echoes the key when both catalogs miss", () => {
     const path = "nav.home";
-    const enObj = en as Record<string, unknown>;
-    const esObj = es as Record<string, unknown>;
+
     const savedEn = getAt(enObj, path);
     const savedEs = getAt(esObj, path);
+
+    // Spanish: leaf removed entirely (untranslated).
+    // English: leaf present but empty (blank translation).
     delAt(esObj, path);
     setAt(enObj, path, "");
+
     try {
-      const out = translate("es", path as MessageKey);
-      // Both sides empty → implementation falls back to the key itself.
-      // The important assertion is that it doesn't leak `undefined`.
-      expect(out).not.toBeUndefined();
-      expect(typeof out).toBe("string");
+      // Requested lang misses (undefined) → English fallback is "" (treated as
+      // missing) → terminal return echoes the key.
+      expect(translate("es", path as MessageKey)).toBe(path);
     } finally {
       setAt(enObj, path, savedEn);
       setAt(esObj, path, savedEs);
@@ -240,7 +239,7 @@ describe("review status and sensitive fallback (TR-03)", () => {
   it("shows draft, reviewed and approved Spanish for general strings", () => {
     for (const status of reviewStatuses) {
       meta[general] = { status, sensitivity: "general" };
-      expect(isTextApproved(general)).toBe(true);
+      expect(isEsTextApproved(general)).toBe(true);
       expect(translate("es", general)).toBe("Inicio");
     }
   });
@@ -249,7 +248,7 @@ describe("review status and sensitive fallback (TR-03)", () => {
     expect(messageMeta(sensitive).sensitivity).toBe("sensitive");
     for (const status of ["draft", "reviewed"] as const) {
       meta[sensitive] = { status, sensitivity: "sensitive" };
-      expect(isTextApproved(sensitive)).toBe(false);
+      expect(isEsTextApproved(sensitive)).toBe(false);
       expect(translate("es", sensitive)).toBe(getAt(enObj, sensitive));
       expect(translate("es", sensitive)).not.toBe(getAt(esObj, sensitive));
     }
@@ -257,13 +256,13 @@ describe("review status and sensitive fallback (TR-03)", () => {
 
   it("shows sensitive Spanish only when approved", () => {
     meta[sensitive] = { status: "approved", sensitivity: "sensitive" };
-    expect(isTextApproved(sensitive)).toBe(true);
+    expect(isEsTextApproved(sensitive)).toBe(true);
     expect(translate("es", sensitive)).toBe(getAt(esObj, sensitive));
   });
 
   it("never shows unapproved Spanish for the live sensitive catalog entries", () => {
     const leaked = (leafPaths(en) as MessageKey[]).filter(
-      (key) => messageMeta(key).sensitivity === "sensitive" && isTextApproved(key),
+      (key) => messageMeta(key).sensitivity === "sensitive" && isEsTextApproved(key),
     );
     expect(leaked).toEqual([]);
   });
