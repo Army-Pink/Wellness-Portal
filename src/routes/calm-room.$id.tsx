@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, Captions } from "lucide-react";
 import { PageShell, StatusTag } from "@/components/portal/Shell";
 import { SaveActions } from "@/components/portal/SaveActions";
-import { calmMedia } from "@/data/portal";
+import { calmMedia } from "@/content/calm-media";
 import { useT } from "@/lib/prefs";
 import { track } from "@/lib/analytics";
 

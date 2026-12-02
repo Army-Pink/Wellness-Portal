@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Wind, Headphones, Video, Anchor } from "lucide-react";
 import { PageShell, StatusTag } from "@/components/portal/Shell";
 import { SaveActions } from "@/components/portal/SaveActions";
-import { calmMedia } from "@/data/portal";
+import { calmMedia } from "@/content/calm-media";
 
 export const Route = createFileRoute("/calm-room/")({
   head: () => ({

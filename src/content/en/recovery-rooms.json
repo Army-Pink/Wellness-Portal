@@ -1,0 +1,50 @@
+﻿[
+  {
+    "slug": "crisis",
+    "forWhen": "You feel unsafe, panicked or overwhelmed right now",
+    "stage": 1,
+    "name": "Crisis",
+    "blurb": "For the hardest moments. Steady yourself first.",
+    "color": "bg-primary"
+  },
+  {
+    "slug": "clarity",
+    "forWhen": "You're trying to understand what happened",
+    "stage": 2,
+    "name": "Clarity",
+    "blurb": "Make sense of what happened, gently.",
+    "color": "bg-teal"
+  },
+  {
+    "slug": "safety",
+    "forWhen": "You need practical steps and steadier routines",
+    "stage": 3,
+    "name": "Safety & Stability",
+    "blurb": "Build steadier ground under your feet.",
+    "color": "bg-lavender"
+  },
+  {
+    "slug": "healing",
+    "forWhen": "You're ready to tend to sleep, grief and your body",
+    "stage": 4,
+    "name": "Healing",
+    "blurb": "Tend to sleep, grief, body and heart.",
+    "color": "bg-plum"
+  },
+  {
+    "slug": "rebuilding",
+    "forWhen": "You want confidence, skills and new habits",
+    "stage": 5,
+    "name": "Rebuilding",
+    "blurb": "Confidence, routines and new skills.",
+    "color": "bg-coral"
+  },
+  {
+    "slug": "future",
+    "forWhen": "You're imagining and planning what comes next",
+    "stage": 6,
+    "name": "Future",
+    "blurb": "Imagine and plan what comes next.",
+    "color": "bg-calm"
+  }
+]

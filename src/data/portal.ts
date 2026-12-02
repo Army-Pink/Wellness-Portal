@@ -51,13 +51,6 @@ export const recoveryRooms = [
   },
 ] as const;
 
-export const calmMedia = [
-  { id: "breath", kind: "Breathing", title: "Breathing exercise (placeholder)", length: "5 min" },
-  { id: "ground", kind: "Grounding", title: "Grounding audio (placeholder)", length: "7 min" },
-  { id: "video", kind: "Video", title: "Calming nature video (placeholder)", length: "10 min" },
-  { id: "audio", kind: "Guided audio", title: "Guided audio (placeholder)", length: "8 min" },
-] as const;
-
 export const libraryCategories = [
   { slug: "understanding-abuse", name: "Understanding Abuse", count: 3 },
   { slug: "trauma-and-the-body", name: "Trauma & the Body", count: 3 },
