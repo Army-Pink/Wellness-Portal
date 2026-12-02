@@ -1,3 +1,8 @@
+/**
+ * Runs in plain Node, not jsdom: pictures are stored as Blobs, and jsdom's Blob cannot be
+ * copied into the fake IndexedDB (real browsers can). Node's Blob round-trips correctly.
+ * @vitest-environment node
+ */
 import "fake-indexeddb/auto"; // installs IDBRequest etc. globals idb relies on
 import { IDBFactory } from "fake-indexeddb";
 import { strFromU8, unzipSync } from "fflate";
@@ -29,14 +34,8 @@ const artwork: SaveInput = {
   payload: { image: PNG },
 };
 
-// jsdom's Blob has no arrayBuffer(); read it the way older browsers would.
-const bytes = (blob: Blob) =>
-  new Promise<Uint8Array>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsArrayBuffer(blob);
-  });
+const bytes = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
+const PNG_BYTES = Uint8Array.from(atob(PNG.split(",")[1]!), (c) => c.charCodeAt(0));
 
 let repo: SavedItemsRepository;
 beforeEach(() => {
@@ -74,7 +73,7 @@ describe("saveItem / getSavedItem", () => {
   beforeEach(enableSaving);
   it("persists an explicitly saved item and survives a new connection (reload)", async () => {
     const saved = await repo.saveItem(reflection);
-    expect(saved).toMatchObject({ ...reflection, schemaVersion: 2 });
+    expect(saved).toMatchObject({ ...reflection, schemaVersion: 3 });
     const afterReload = createSavedItemsRepository();
     expect(await afterReload.getSavedItem(saved.id)).toEqual(saved);
   });
@@ -137,7 +136,7 @@ describe("migration and corrupt data", () => {
       req.onerror = () => reject(req.error);
     });
   }
-  it("migrates Lovable v1 records to v2 on open", async () => {
+  it("migrates Lovable v1 records to the current format on open", async () => {
     const id = crypto.randomUUID();
     const createdAt = new Date().toISOString();
     await seedV1([
@@ -161,14 +160,81 @@ describe("migration and corrupt data", () => {
     const items = await repo.getSavedItems();
     expect(items).toHaveLength(2);
     expect(items.find((x) => x.id === id)).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       kind: "reflection",
       roomId: "calm-room",
       activityId: "breathing-exercise",
       payload: { text: "Done" },
     });
-    expect(items.find((x) => x.kind === "artwork")?.payload).toEqual({ image: PNG });
+    const migrated = items.find((x) => x.kind === "artwork");
+    expect(migrated?.payload.image).toBeInstanceOf(Blob);
+    expect(await bytes(migrated!.payload.image as Blob)).toEqual(PNG_BYTES);
     expect(await repo.getPreference()).toBe("device");
+  });
+  async function seedV2(records: object[]) {
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open(DATABASE_NAME, 2);
+      req.onupgradeneeded = () => {
+        const items = req.result.createObjectStore("items", { keyPath: "id" });
+        items.createIndex("roomId", "roomId");
+        items.createIndex("createdAt", "createdAt");
+        req.result.createObjectStore("preferences").put("device", "saving");
+        records.forEach((r) => items.put(r));
+      };
+      req.onsuccess = () => {
+        req.result.close();
+        resolve();
+      };
+      req.onerror = () => reject(req.error);
+    });
+  }
+  const v2 = (over: object) => ({
+    id: crypto.randomUUID(),
+    schemaVersion: 2,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    roomId: "art-room",
+    activityId: "stage-1",
+    room: "Art Room",
+    activity: "Why I Left",
+    source: "/art-room",
+    ...over,
+  });
+  it("migrates v2 pictures from data URLs to Blobs and keeps other items", async () => {
+    const art = v2({ kind: "artwork", payload: { image: PNG } });
+    const note = v2({
+      kind: "reflection",
+      roomId: "journals",
+      activityId: "letting-go",
+      source: "/journals",
+      payload: { text: "kept" },
+    });
+    await seedV2([art, note]);
+    const items = await repo.getSavedItems();
+    expect(items).toHaveLength(2);
+    const migratedArt = items.find((x) => x.kind === "artwork")!;
+    expect(migratedArt).toMatchObject({ id: art.id, schemaVersion: 3 });
+    expect(migratedArt.payload.image).toBeInstanceOf(Blob);
+    expect(await bytes(migratedArt.payload.image as Blob)).toEqual(PNG_BYTES);
+    expect(items.find((x) => x.kind === "reflection")).toMatchObject({
+      id: note.id,
+      schemaVersion: 3,
+      payload: { text: "kept" },
+    });
+    expect(await repo.getPreference()).toBe("device");
+  });
+  it("leaves a v2 record with an unreadable picture alone instead of failing the upgrade", async () => {
+    const bad = v2({ kind: "artwork", payload: { image: "data:image/png;base64,%%%not-base64" } });
+    const good = v2({
+      kind: "reflection",
+      roomId: "journals",
+      activityId: "x",
+      source: "/journals",
+      payload: { text: "fine" },
+    });
+    await seedV2([bad, good]);
+    const items = await repo.getSavedItems();
+    expect(items.map((x) => x.id)).toEqual([good.id]); // bad one is skipped on read, not deleted
   });
   it("skips corrupt or tampered records instead of failing", async () => {
     const createdAt = new Date().toISOString();
@@ -194,6 +260,54 @@ describe("migration and corrupt data", () => {
     const items = await repo.getSavedItems();
     expect(items).toHaveLength(1);
     expect(items[0]?.payload.text).toBe("fine");
+  });
+});
+
+describe("pictures stored as Blobs", () => {
+  beforeEach(enableSaving);
+  it("stores a data URL as a PNG Blob and reads the same bytes back", async () => {
+    const saved = await repo.saveItem(artwork);
+    expect(saved.kind === "artwork" && saved.payload.image).toBeInstanceOf(Blob);
+    const back = await createSavedItemsRepository().getSavedItem(saved.id);
+    const image = back.kind === "artwork" ? back.payload.image : undefined;
+    expect(image?.type).toBe("image/png");
+    expect(await bytes(image!)).toEqual(PNG_BYTES);
+  });
+  it("accepts a Blob directly", async () => {
+    const blob = new Blob([PNG_BYTES], { type: "image/png" });
+    const saved = await repo.saveItem({ ...artwork, payload: { image: blob } });
+    expect(saved.kind === "artwork" && saved.payload.image.size).toBe(PNG_BYTES.length);
+  });
+  it.each([
+    ["a Blob that is not a picture", new Blob(["<b>hi</b>"], { type: "text/html" })],
+    ["an empty Blob", new Blob([], { type: "image/png" })],
+    ["a Blob over the size limit", new Blob([new Uint8Array(6_000_001)], { type: "image/png" })],
+  ])("rejects %s", async (_label, blob) => {
+    await expect(repo.saveItem({ ...artwork, payload: { image: blob } })).rejects.toMatchObject({
+      code: "invalid",
+    });
+    expect(await repo.getSavedItems()).toEqual([]);
+  });
+  it("skips a stored record whose picture is not a Blob", async () => {
+    const saved = await repo.saveItem(artwork);
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open(DATABASE_NAME);
+      open.onsuccess = () => {
+        const tx = open.result.transaction("items", "readwrite");
+        tx.objectStore("items").put({ ...saved, payload: { image: { not: "a blob" } } });
+        tx.oncomplete = () => {
+          open.result.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+    expect(await createSavedItemsRepository().getSavedItems()).toEqual([]);
+  });
+  it("exports a stored picture with its real bytes", async () => {
+    await repo.saveItem(artwork);
+    const files = unzipSync(await bytes(await repo.exportSavedItems()));
+    expect(files["images/001.png"]).toEqual(PNG_BYTES);
   });
 });
 

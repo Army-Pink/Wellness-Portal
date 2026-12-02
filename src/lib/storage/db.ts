@@ -1,10 +1,19 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import { SCHEMA_VERSION, toSlug, type SavedItem, type SavingPreference } from "./schema";
+import {
+  SCHEMA_VERSION,
+  dataUrlToBlob,
+  toSlug,
+  type SavedItem,
+  type SavingPreference,
+} from "./schema";
 import { StorageError, toStorageError } from "./errors";
 
 export const DATABASE_NAME = "wellness-portal-saved-items";
-/** IndexedDB version. v1 = Lovable prototype records; v2 = typed SavedItem. */
-export const DATABASE_VERSION = 2;
+/**
+ * IndexedDB version. v1 = Lovable prototype records; v2 = typed SavedItem with
+ * pictures as data URLs; v3 = pictures stored as Blobs.
+ */
+export const DATABASE_VERSION = 3;
 
 interface PortalDB extends DBSchema {
   items: { key: string; value: SavedItem; indexes: { roomId: string; createdAt: string } };
@@ -34,6 +43,12 @@ const isV1Item = (v: unknown): v is V1Item => {
   );
 };
 
+/** A v2 record: current shape, but an artwork picture is still a data URL. */
+function isV2Item(v: unknown): v is { schemaVersion: 2; payload: { image?: unknown } } {
+  const r = v as { schemaVersion?: unknown; payload?: unknown } | null;
+  return r?.schemaVersion === 2 && typeof r.payload === "object" && r.payload !== null;
+}
+
 export function migrateV1Item(old: V1Item): SavedItem {
   const base = {
     id: old.id,
@@ -50,7 +65,7 @@ export function migrateV1Item(old: V1Item): SavedItem {
     ? {
         ...base,
         kind: "artwork",
-        payload: { image: old.image, ...(old.text ? { text: old.text } : {}) },
+        payload: { image: dataUrlToBlob(old.image), ...(old.text ? { text: old.text } : {}) },
       }
     : { ...base, kind: "reflection", payload: { text: old.text ?? "" } };
 }
@@ -73,6 +88,25 @@ export async function openPortalDatabase(onClose?: () => void): Promise<PortalDa
               // Unreadable records are left as-is; reads skip anything invalid.
               const value: unknown = cursor.value;
               if (isV1Item(value)) await cursor.update(migrateV1Item(value));
+            }
+          }
+        }
+        if (oldVersion < 3) {
+          // Pictures move from data URLs to Blobs. Nothing is awaited except the database
+          // itself, so the upgrade transaction stays open. A record whose picture cannot be
+          // converted is left untouched; reads skip anything invalid.
+          const items = tx.objectStore("items");
+          for (let cursor = await items.openCursor(); cursor; cursor = await cursor.continue()) {
+            const value: unknown = cursor.value;
+            if (!isV2Item(value)) continue;
+            try {
+              const payload =
+                typeof value.payload.image === "string"
+                  ? { ...value.payload, image: dataUrlToBlob(value.payload.image) }
+                  : value.payload;
+              await cursor.update({ ...value, schemaVersion: SCHEMA_VERSION, payload } as never);
+            } catch {
+              // Keep the original record.
             }
           }
         }
