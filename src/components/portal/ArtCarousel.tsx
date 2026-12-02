@@ -40,7 +40,7 @@ export function ArtCarousel() {
       </div>
       <div className="relative overflow-hidden rounded-3xl border bg-card shadow-lg">
         <div
-          className="flex transition-transform duration-700 ease-out"
+          className="flex transition-transform duration-700 ease-out motion-reduce:transition-none"
           style={{ transform: `translateX(-${i * 100}%)` }}
         >
           {featured.map((f, k) => (
