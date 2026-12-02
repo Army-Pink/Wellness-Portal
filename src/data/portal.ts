@@ -51,7 +51,6 @@ export const recoveryRooms = [
   },
 ] as const;
 
-
 export const libraryCategories = [
   { slug: "understanding-abuse", name: "Understanding Abuse", count: 3 },
   { slug: "trauma-and-the-body", name: "Trauma & the Body", count: 3 },

@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 import { calmMedia } from "./calm-media";
 import { calmMediaListSchema } from "./schemas/calm-media";
@@ -7,12 +6,7 @@ describe("calm media content", () => {
   it("loads all four media entries", () => {
     expect(calmMedia).toHaveLength(4);
 
-    expect(calmMedia.map((item) => item.id)).toEqual([
-      "breath",
-      "ground",
-      "video",
-      "audio",
-    ]);
+    expect(calmMedia.map((item) => item.id)).toEqual(["breath", "ground", "video", "audio"]);
   });
 
   it("validates the loaded content against the schema", () => {
