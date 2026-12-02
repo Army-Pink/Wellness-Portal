@@ -15,6 +15,7 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import { deliverCollection } from "@/lib/export/collection";
+import { useObjectUrl } from "@/hooks/use-object-url";
 import { itemImage, itemText, safeInternalPath } from "@/lib/storage/schema";
 import { groupSavedItems } from "@/lib/saved-items-grouping";
 import { usePrefs, useTx } from "@/lib/prefs";
@@ -56,6 +57,7 @@ function SavedItems() {
   const shown = visible.length ? visible : groups;
   const selected = items.find((x) => x.id === opened);
   const selectedPath = selected ? safeInternalPath(selected.source) : undefined;
+  const imageUrl = useObjectUrl(selected ? itemImage(selected) : undefined);
   const loadFailed = ready && !!error && !items.length && !exportError;
   const deleteConfirmed = async () => {
     if (!pending) return;
@@ -109,9 +111,9 @@ function SavedItems() {
           <p className="text-sm text-muted-foreground">
             {tx(selected.room)} · {new Date(selected.createdAt).toLocaleDateString()}
           </p>
-          {itemImage(selected) && (
+          {imageUrl && (
             <img
-              src={itemImage(selected)}
+              src={imageUrl}
               alt="Saved artwork"
               className="w-full max-w-2xl rounded-lg border bg-card"
             />

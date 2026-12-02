@@ -11,12 +11,18 @@ const escapeHtml = (s: string) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c,
   );
 
-function dataUrlToBytes(dataUrl: string): { bytes: Uint8Array; ext: "png" | "jpg" } {
-  const [header = "", base64 = ""] = dataUrl.split(",", 2);
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return { bytes, ext: header.includes("image/jpeg") ? "jpg" : "png" };
+/** The bytes of a stored picture. Older browsers and test environments lack Blob.arrayBuffer(). */
+async function pictureBytes(blob: Blob): Promise<{ bytes: Uint8Array; ext: "png" | "jpg" }> {
+  const bytes =
+    typeof blob.arrayBuffer === "function"
+      ? new Uint8Array(await blob.arrayBuffer())
+      : await new Promise<Uint8Array>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsArrayBuffer(blob);
+        });
+  return { bytes, ext: blob.type === "image/jpeg" ? "jpg" : "png" };
 }
 
 /**
@@ -25,14 +31,18 @@ function dataUrlToBytes(dataUrl: string): { bytes: Uint8Array; ext: "png" | "jpg
  * no image data), images/* and one texts/*.txt per item that has text.
  * Nothing is uploaded.
  */
-export function buildCollectionZip(items: SavedItem[], exportedAt = new Date()): Blob {
+export async function buildCollectionZip(
+  items: SavedItem[],
+  exportedAt = new Date(),
+): Promise<Blob> {
   const files: Zippable = {};
-  const manifestItems = items.map((item, n) => {
+  const manifestItems = [];
+  for (const [n, item] of items.entries()) {
     const name = String(n + 1).padStart(3, "0");
     const image = itemImage(item);
     let imageFile: string | undefined;
     if (image) {
-      const { bytes, ext } = dataUrlToBytes(image);
+      const { bytes, ext } = await pictureBytes(image);
       imageFile = `images/${name}.${ext}`;
       files[imageFile] = [bytes, { level: 0 }]; // already compressed
     }
@@ -43,8 +53,8 @@ export function buildCollectionZip(items: SavedItem[], exportedAt = new Date()):
       files[textFile] = strToU8(text);
     }
     const { payload: _payload, ...meta } = item;
-    return { ...meta, text, imageFile, textFile };
-  });
+    manifestItems.push({ ...meta, text, imageFile, textFile });
+  }
 
   const sections = manifestItems
     .map(
