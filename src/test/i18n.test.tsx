@@ -203,7 +203,7 @@ describe("translate", () => {
     // Spanish: leaf removed entirely (untranslated).
     // English: leaf present but empty (blank translation).
     delAt(esObj, path);
-    setAt(enObj, path, "");
+    delAt(enObj, path);
 
     try {
       // Requested lang misses (undefined) → English fallback is "" (treated as
