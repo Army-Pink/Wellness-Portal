@@ -3,6 +3,16 @@ import { describe, expect, it } from "vitest";
 import { es } from "@/lib/es";
 import esCatalog from "@/content/i18n/es.json";
 
+// Catalog helpers
+function getAt(obj: unknown, path: string): unknown {
+  let cur: unknown = obj;
+  for (const part of path.split(".")) {
+    if (cur == null || typeof cur !== "object") return undefined;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  return cur;
+}
+
 // Spanish lookups are keyed by the exact English string, so an edited English
 // line silently loses its translation. Guard the safety-critical screens.
 const intro = readFileSync("src/components/portal/Intro.tsx", "utf8");
@@ -40,8 +50,8 @@ describe("typed-key Spanish coverage", () => {
     ["Shell", readFileSync("src/components/portal/Shell.tsx", "utf8")],
     ["saved-items", readFileSync("src/routes/saved-items.tsx", "utf8")],
   ])("every %s key has a Spanish entry", (_name, src) => {
-    const catalog = esCatalog as Record<string, string>;
-    const missing = keysIn(src).filter((k) => !NO_APPROVED_SPANISH.has(k) && !catalog[k]);
+    const catalog = esCatalog as Record<string, unknown>;
+    const missing = keysIn(src).filter((k) => !NO_APPROVED_SPANISH.has(k) && !getAt(esCatalog, k));
     expect(missing).toEqual([]);
     expect(keysIn(src).length).toBeGreaterThan(0);
   });
