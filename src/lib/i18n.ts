@@ -112,7 +112,7 @@ export function translate(lang: Lang, key: MessageKey): string {
   }
 
   const fallback = get(en, key);
-  return typeof fallback === "string" && fallback !== "" ? fallback : key;
+  return typeof fallback === "string" ? fallback : key;
 }
 
 export type TFunction = (key: MessageKey) => string;
