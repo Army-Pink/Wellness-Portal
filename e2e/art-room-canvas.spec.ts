@@ -58,6 +58,28 @@ test.describe("Art Room canvas", () => {
     expect((await inkPixels(page)).n).toBe(0);
   });
 
+  test("each stage keeps its own drawing", async ({ page }) => {
+    await drawLine(page);
+    const first = (await inkPixels(page)).n;
+
+    await page.getByRole("button", { name: "Next stage" }).click();
+    await expect.poll(async () => (await inkPixels(page)).n).toBe(0);
+    await drawLine(page);
+    await drawLine(page);
+
+    await page.getByRole("button", { name: "Previous" }).click();
+    // Repainting smooths edges slightly differently from live drawing, so allow 1%.
+    await expect
+      .poll(async () => Math.abs((await inkPixels(page)).n - first))
+      .toBeLessThan(first * 0.01);
+
+    // Clearing one stage leaves the others alone.
+    await page.getByRole("button", { name: "Clear canvas" }).click();
+    await expect.poll(async () => (await inkPixels(page)).n).toBe(0);
+    await page.getByRole("button", { name: "Next stage" }).click();
+    await expect.poll(async () => (await inkPixels(page)).n).toBeGreaterThan(0);
+  });
+
   test("a second touch or pen at the same time does not draw", async ({ page }) => {
     const box = (await page.getByLabel("Drawing canvas").boundingBox())!;
     await page.evaluate(

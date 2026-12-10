@@ -67,6 +67,14 @@ export function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke) {
   ctx.stroke();
 }
 
+/** An empty picture of the canvas size, for saving a stage with nothing drawn yet. */
+export function blankPicture(): string {
+  const c = document.createElement("canvas");
+  c.width = CANVAS_WIDTH;
+  c.height = CANVAS_HEIGHT;
+  return c.toDataURL("image/png");
+}
+
 export class Drawing {
   private strokes: Stroke[] = [];
   private current: Stroke | null = null;
@@ -82,6 +90,10 @@ export class Drawing {
   }
   get undoable() {
     return this.strokes.length;
+  }
+  /** True when there is nothing to show: no strokes and no merged layer. */
+  get empty() {
+    return !this.current && !this.base && this.strokes.length === 0;
   }
 
   private ctx() {
@@ -122,9 +134,35 @@ export class Drawing {
     }
   }
 
+  /** Add a finished stroke in one step, e.g. a stamped shape. It can be undone like any other. */
+  addStroke(points: Point[], style: BrushStyle) {
+    const [first, ...rest] = points;
+    if (!first) return;
+    this.end();
+    this.begin(first, style);
+    for (const p of rest) this.extend(p);
+    this.end();
+  }
+
+  /** This drawing as a PNG data URL, whatever the canvas is showing. Null if nothing is drawn. */
+  snapshot(): string | null {
+    this.end();
+    if (this.empty) return null;
+    const copy = this.makeCanvas();
+    copy.width = this.canvas.width;
+    copy.height = this.canvas.height;
+    this.redraw(copy);
+    return copy.toDataURL("image/png");
+  }
+
   undo() {
     if (this.current) this.end();
     if (this.strokes.pop()) this.redraw();
+  }
+
+  /** Paint this drawing onto the canvas again, e.g. after another stage was shown. */
+  show() {
+    this.redraw();
   }
 
   clear() {
@@ -145,11 +183,11 @@ export class Drawing {
     if (g) drawStroke(g, stroke);
   }
 
-  private redraw() {
-    const g = this.ctx();
+  private redraw(target: HTMLCanvasElement = this.canvas) {
+    const g = target.getContext("2d");
     if (!g) return;
     g.globalCompositeOperation = "source-over";
-    g.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    g.clearRect(0, 0, target.width, target.height);
     if (this.base) g.drawImage(this.base, 0, 0);
     for (const s of this.strokes) drawStroke(g, s);
   }
